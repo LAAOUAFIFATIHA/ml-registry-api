@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/models"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Prediction de prix",
+      "description": "Modele XGBoost qui predit le prix des maisons",
+      "framework": "xgboost",
+      "version": "1.2.0",
+      "artifactUrl": "https://example.com/models/prix.json",
+      "tags": [
+        "regression",
+        "vision"
+      ],
+      "owner": "{{userId2}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("modelId3", pm.response.json().id);
+    language: text/javascript
+order: 3000

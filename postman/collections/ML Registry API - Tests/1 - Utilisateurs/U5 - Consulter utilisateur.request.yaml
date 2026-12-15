@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/users/{{userId1}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("User Full", () => { const j = pm.response.json(); pm.expect(j.email).to.eql("fatiha@mail.com"); pm.expect(j.location.city).to.eql("Rabat"); });
+    language: text/javascript
+order: 5000

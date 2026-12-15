@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "mr",
+      "firstName": "Youssef",
+      "lastName": "Alami",
+      "email": "youssef@mail.com"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("userId2", pm.response.json().id);
+    language: text/javascript
+order: 2000

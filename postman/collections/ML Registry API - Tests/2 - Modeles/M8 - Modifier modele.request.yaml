@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/models/{{modelId1}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "version": "1.1.0",
+      "downloads": 42
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("champs modifies", () => { const j = pm.response.json(); pm.expect(j.version).to.eql("1.1.0"); pm.expect(j.downloads).to.eql(42); });
+    language: text/javascript
+order: 8000

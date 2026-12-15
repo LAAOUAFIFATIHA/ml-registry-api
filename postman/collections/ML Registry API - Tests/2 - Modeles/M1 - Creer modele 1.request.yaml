@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/models"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Classifieur chats chiens",
+      "description": "Reseau de neurones convolutif qui reconnait les chats et les chiens sur des photos",
+      "framework": "pytorch",
+      "version": "1.0.0",
+      "artifactUrl": "https://example.com/models/cat-dog.pt",
+      "tags": [
+        "Vision",
+        "cnn"
+      ],
+      "owner": "{{userId1}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("modelId1", pm.response.json().id);
+      pm.test("downloads = 0", () => pm.expect(pm.response.json().downloads).to.eql(0));
+      pm.test("tags en minuscules", () => pm.expect(pm.response.json().tags).to.include("vision"));
+      pm.test("owner = User Preview", () => pm.expect(pm.response.json().owner.id).to.eql(pm.collectionVariables.get("userId1")));
+    language: text/javascript
+order: 1000

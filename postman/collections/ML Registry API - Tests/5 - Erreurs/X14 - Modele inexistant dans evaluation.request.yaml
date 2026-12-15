@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/evaluations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "metric": "accuracy",
+      "value": 0.92,
+      "datasetName": "Kaggle Cats vs Dogs",
+      "comment": "Tres bon resultat sur le jeu de test",
+      "author": "{{userId2}}",
+      "model": "00000000-0000-0000-0000-000000000000"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 400", () => pm.response.to.have.status(400));
+      pm.test("error = BODY_NOT_VALID", () => pm.expect(pm.response.json().error).to.eql("BODY_NOT_VALID"));
+    language: text/javascript
+order: 14000

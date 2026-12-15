@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/evaluations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "metric": "f1",
+      "value": 0.85,
+      "datasetName": "Enron Spam",
+      "comment": "Bon equilibre precision rappel",
+      "author": "{{userId2}}",
+      "model": "{{modelId2}}"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 3000

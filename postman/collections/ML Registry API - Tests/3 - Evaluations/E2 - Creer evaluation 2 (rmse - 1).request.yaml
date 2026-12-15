@@ -1,0 +1,24 @@
+$kind: http-request
+name: E2 - Creer evaluation 2 (rmse > 1)
+url: "{{baseUrl}}/evaluations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "metric": "rmse",
+      "value": 12.5,
+      "datasetName": "Boston Housing",
+      "comment": "Erreur moyenne acceptable",
+      "author": "{{userId1}}",
+      "model": "{{modelId3}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("evalId2", pm.response.json().id);
+    language: text/javascript
+order: 2000

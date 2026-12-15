@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/evaluations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "metric": "rmse",
+      "value": -3,
+      "datasetName": "Boston Housing",
+      "comment": "Erreur moyenne acceptable",
+      "author": "{{userId1}}",
+      "model": "{{modelId3}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 400", () => pm.response.to.have.status(400));
+      pm.test("error = BODY_NOT_VALID", () => pm.expect(pm.response.json().error).to.eql("BODY_NOT_VALID"));
+    language: text/javascript
+order: 12000

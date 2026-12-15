@@ -1,0 +1,13 @@
+package com.g2.mlregistryapi;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MlRegistryApiApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(MlRegistryApiApplication.class, args);
+    }
+
+}

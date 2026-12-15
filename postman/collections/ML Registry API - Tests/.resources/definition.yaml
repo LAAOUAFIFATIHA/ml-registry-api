@@ -1,0 +1,11 @@
+$kind: collection
+description: Tests automatiques du Devoir 1. Redemarrer le serveur (base vide) avant de lancer le Run.
+variables:
+  baseUrl: http://localhost:8080
+  userId1: ""
+  userId2: ""
+  modelId1: ""
+  modelId2: ""
+  modelId3: ""
+  evalId1: ""
+  evalId2: ""

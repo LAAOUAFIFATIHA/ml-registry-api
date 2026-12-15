@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/evaluations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "metric": "accuracy",
+      "value": 0.92,
+      "datasetName": "Kaggle Cats vs Dogs",
+      "comment": "Tres bon resultat sur le jeu de test",
+      "author": "{{userId2}}",
+      "model": "{{modelId1}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("evalId1", pm.response.json().id);
+      pm.test("model = simple id", () => pm.expect(pm.response.json().model).to.eql(pm.collectionVariables.get("modelId1")));
+      pm.test("author = User Preview", () => pm.expect(pm.response.json().author.id).to.eql(pm.collectionVariables.get("userId2")));
+    language: text/javascript
+order: 1000

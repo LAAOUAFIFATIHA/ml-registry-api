@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/tags"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("tags tries sans doublons", () => pm.expect(pm.response.json().data).to.eql(["classification","cnn","nlp","regression","vision"]));
+    language: text/javascript
+order: 1000

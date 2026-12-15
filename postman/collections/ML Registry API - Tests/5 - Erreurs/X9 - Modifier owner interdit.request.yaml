@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/models/{{modelId1}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "owner": "{{userId2}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 400", () => pm.response.to.have.status(400));
+      pm.test("error = BODY_NOT_VALID", () => pm.expect(pm.response.json().error).to.eql("BODY_NOT_VALID"));
+    language: text/javascript
+order: 9000

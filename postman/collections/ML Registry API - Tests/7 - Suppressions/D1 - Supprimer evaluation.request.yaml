@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/evaluations/{{evalId2}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("renvoie l'id supprime", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get("evalId2")));
+    language: text/javascript
+order: 1000

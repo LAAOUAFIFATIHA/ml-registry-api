@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/models/{{modelId1}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("renvoie l'id supprime", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get("modelId1")));
+    language: text/javascript
+order: 2000

@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/models"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Code HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("total = 3", () => pm.expect(pm.response.json().total).to.eql(3));
+      pm.test("descriptions apercu <= 50 caracteres", () => pm.response.json().data.forEach(m => pm.expect(m.description.length).to.be.at.most(50)));
+    language: text/javascript
+order: 4000
