@@ -78,6 +78,8 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
     steps:
+      - name: Verifier que le secret est defini
+        run: if "%POSTGRES_PASSWORD%"=="" (echo ::error::Secret POSTGRES_PASSWORD absent des secrets du depot& exit /b 1)
       - uses: actions/checkout@v7
       - name: Connexion au registre GHCR
         uses: docker/login-action@v4
