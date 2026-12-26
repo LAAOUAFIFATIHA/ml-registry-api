@@ -2,9 +2,13 @@ package com.g2.mlregistryapi.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,9 +26,18 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // Construit la réponse {"error": "..."} avec le bon code HTTP
+    private final MessageSource messages;
+
+    public GlobalExceptionHandler(MessageSource messages) {
+        this.messages = messages;
+    }
+
+    // Construit la réponse {"error": "CODE", "message": "texte traduit"} avec le bon code HTTP
     private ResponseEntity<Map<String, String>> error(HttpStatus status, String code) {
-        return ResponseEntity.status(status).body(Map.of("error", code));
+        String message = messages.getMessage("error." + code, null, code, LocaleContextHolder.getLocale());
+        // Toujours en JSON, même si le client avait demandé du CSV
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("error", code, "message", message));
     }
 
     // ---------- Nos erreurs métier (RESOURCE_NOT_FOUND, BODY_NOT_VALID lancées par les services) ----------
@@ -63,6 +76,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, String>> handleMethod(Exception e) {
         return error(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED");
+    }
+
+    // ---------- NOT_ACCEPTABLE (406) : aucun format de Accept n'est disponible ----------
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<Map<String, String>> handleFormat(Exception e) {
+        return error(HttpStatus.NOT_ACCEPTABLE, "NOT_ACCEPTABLE");
     }
 
     // ---------- SERVER_ERROR (500) : toute autre erreur imprévue ----------

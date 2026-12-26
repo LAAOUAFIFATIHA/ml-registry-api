@@ -1,0 +1,20 @@
+{
+  "name": "ml-registry-api",
+  "version": "2.0",
+  "description": "Registre de modèles de Machine Learning.  **Version** : `/v1/...` ou `/v2/...`, ou bien l'en-tête `X-API-Version` sur `/models`, `/users`... **Format** : `Accept` avec JSON, XML ou CSV. **Langue** : `Accept-Language` ou `?lang=`. **Cache** : `ETag`, `Last-Modified`, `Cache-Control`. **Compression** : gzip ou deflate.",
+  "main": "index.js",
+  "scripts": {
+	"prestart": "npm install",
+	"start": "node index.js"
+  },
+  "keywords": [
+    "swagger"
+  ],
+  "license": "Unlicense",
+  "private": true,
+  "dependencies": {
+    "connect": "^3.2.0",
+    "js-yaml": "^3.3.0",
+    "oas3-tools": "^2.2.3"
+  }
+}

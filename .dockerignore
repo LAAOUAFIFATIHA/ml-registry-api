@@ -7,3 +7,6 @@ postman
 target
 .env
 *.md
+
+webapp
+codegen

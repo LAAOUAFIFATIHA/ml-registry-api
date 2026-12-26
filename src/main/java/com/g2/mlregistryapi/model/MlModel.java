@@ -49,6 +49,18 @@ public class MlModel {
         this.publishDate = LocalDateTime.now();
     }
 
+    // Date de dernière modification, pour l'en-tête Last-Modified
+    private LocalDateTime updateDate;
+
+    @PreUpdate
+    public void onUpdate() {
+        this.updateDate = LocalDateTime.now();
+    }
+
+    public LocalDateTime getUpdateDate() {
+        return updateDate;
+    }
+
     public MlModel() {}
 
     public List<String> getTags() {

@@ -4,9 +4,10 @@ import com.g2.mlregistryapi.model.Evaluation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.util.List;
 
-public interface EvaluationRepository extends JpaRepository<Evaluation, String> {
+public interface EvaluationRepository extends JpaRepository<Evaluation, String>, JpaSpecificationExecutor<Evaluation> {
 
     // Avec pagination : pour les listes
     Page<Evaluation> findByModelId(String modelId, Pageable pageable);

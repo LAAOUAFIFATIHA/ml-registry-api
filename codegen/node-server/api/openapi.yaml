@@ -1,0 +1,1751 @@
+openapi: 3.0.1
+info:
+  title: ML Registry API
+  description: |-
+    Registre de modèles de Machine Learning.
+
+    **Version** : `/v1/...` ou `/v2/...`, ou bien l'en-tête `X-API-Version` sur `/models`, `/users`...
+    **Format** : `Accept` avec JSON, XML ou CSV. **Langue** : `Accept-Language` ou `?lang=`.
+    **Cache** : `ETag`, `Last-Modified`, `Cache-Control`. **Compression** : gzip ou deflate.
+  version: "2.0"
+servers:
+- url: http://127.0.0.1:8081
+tags:
+- name: Modeles
+  description: Modèles de Machine Learning du registre
+- name: Tags
+  description: Mots-clés des modèles
+- name: Evaluations
+  description: Résultats obtenus par les modèles
+- name: Accueil
+  description: Point d'entrée de l'API
+- name: Utilisateurs
+  description: Propriétaires de modèles et auteurs d'évaluations
+paths:
+  /v2/users:
+    get:
+      tags:
+      - Utilisateurs
+      summary: Lister et rechercher des utilisateurs
+      operationId: listUsers
+      parameters:
+      - name: page
+        in: query
+        description: "Numéro de page, à partir de 0"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: offset
+        in: query
+        description: Position du premier élément (à la place de page)
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Nombre d'éléments
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+          default: 20
+      - name: sort
+        in: query
+        description: "Tri : firstName, lastName, organization, registerDate"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: -registerDate
+        example: lastName
+      - name: q
+        in: query
+        description: "Recherche dans le prénom, le nom et l'organisation"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageV2UserV2"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/PageV2UserV2"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/PageV2UserV2"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Utilisateurs
+    post:
+      tags:
+      - Utilisateurs
+      summary: Ajouter un utilisateur
+      operationId: createUser
+      parameters:
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/user"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/user"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/user"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Utilisateurs
+  /v2/models:
+    get:
+      tags:
+      - Modeles
+      summary: "Lister, filtrer, trier et rechercher des modèles"
+      operationId: listModels
+      parameters:
+      - name: page
+        in: query
+        description: "Numéro de page, à partir de 0"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: offset
+        in: query
+        description: Position du premier élément (à la place de page)
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Nombre d'éléments
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+          default: 20
+      - name: sort
+        in: query
+        description: "Tri : name, framework, version, downloads, publishDate ; - pour\
+          \ l'ordre décroissant"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: -publishDate
+        example: "-downloads,name"
+      - name: q
+        in: query
+        description: Texte recherché
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: searchIn
+        in: query
+        description: "Champs de la recherche : name, description"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            pattern: name|description
+            type: string
+          default:
+          - name
+          - description
+      - name: framework
+        in: query
+        description: Un ou plusieurs frameworks
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            pattern: pytorch|tensorflow|sklearn|xgboost|other
+            type: string
+        example: "pytorch,sklearn"
+      - name: tag
+        in: query
+        description: Tag
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: owner
+        in: query
+        description: Identifiant du propriétaire
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: uuid
+      - name: minDownloads
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: maxDownloads
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: metric
+        in: query
+        description: Modèles évalués avec cette métrique
+        required: false
+        style: form
+        explode: true
+        schema:
+          pattern: ^(accuracy|f1|auc|rmse|mae)$
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimale de la métrique
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximale de la métrique
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: number
+          format: double
+      - name: publishedAfter
+        in: query
+        description: Publié à partir de cette date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date
+      - name: publishedBefore
+        in: query
+        description: Publié jusqu'à cette date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageV2ModelV2"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/PageV2ModelV2"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/PageV2ModelV2"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Modeles
+    post:
+      tags:
+      - Modeles
+      summary: Ajouter un modèle
+      operationId: createModel
+      parameters:
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelCreateRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/model"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/model"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Modeles
+  /v2/evaluations:
+    get:
+      tags:
+      - Evaluations
+      summary: Lister et filtrer des évaluations
+      operationId: listEvaluations
+      parameters:
+      - name: page
+        in: query
+        description: "Numéro de page, à partir de 0"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: offset
+        in: query
+        description: Position du premier élément (à la place de page)
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Nombre d'éléments
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+          default: 20
+      - name: sort
+        in: query
+        description: "Tri : metric, value, datasetName, publishDate"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: -publishDate
+        example: "metric,-value"
+      - name: q
+        in: query
+        description: Recherche dans le jeu de données et le commentaire
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: metric
+        in: query
+        description: Une ou plusieurs métriques
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            pattern: accuracy|f1|auc|rmse|mae
+            type: string
+      - name: model
+        in: query
+        description: Identifiant du modèle
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: uuid
+      - name: author
+        in: query
+        description: Identifiant de l'auteur
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: uuid
+      - name: minValue
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: number
+          format: double
+      - name: publishedAfter
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date
+      - name: publishedBefore
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageV2EvaluationV2"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/PageV2EvaluationV2"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/PageV2EvaluationV2"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Evaluations
+    post:
+      tags:
+      - Evaluations
+      summary: Ajouter une évaluation
+      operationId: createEvaluation
+      parameters:
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluationCreateRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Evaluations
+  /v2/users/{id}:
+    get:
+      tags:
+      - Utilisateurs
+      summary: Consulter un utilisateur
+      operationId: getUser
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/user"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/user"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/user"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Utilisateurs
+    delete:
+      tags:
+      - Utilisateurs
+      summary: "Supprimer un utilisateur, ses modèles et ses évaluations"
+      operationId: deleteUser
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Utilisateurs
+    patch:
+      tags:
+      - Utilisateurs
+      summary: Modifier un utilisateur (sauf son e-mail)
+      operationId: updateUser
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/user"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/user"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/user"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Utilisateurs
+  /v2/models/{id}:
+    get:
+      tags:
+      - Modeles
+      summary: Consulter un modèle
+      operationId: getModel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/model"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/model"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Modeles
+    delete:
+      tags:
+      - Modeles
+      summary: Supprimer un modèle et ses évaluations
+      operationId: deleteModel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Modeles
+    patch:
+      tags:
+      - Modeles
+      summary: Modifier un modèle
+      operationId: updateModel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/model"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/model"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Modeles
+  /v2:
+    get:
+      tags:
+      - Accueil
+      summary: "Point d'entrée : liens vers toutes les ressources"
+      operationId: getHome
+      parameters:
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/home"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/home"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/home"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Accueil
+  /v2/tags:
+    get:
+      tags:
+      - Tags
+      summary: Lister et rechercher les tags
+      operationId: listTags
+      parameters:
+      - name: page
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+          default: 0
+      - name: limit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          format: int32
+          default: 20
+      - name: sort
+        in: query
+        description: "Tri par nom : name ou -name"
+        required: false
+        style: form
+        explode: true
+        schema:
+          pattern: -?name
+          type: string
+          default: name
+      - name: q
+        in: query
+        description: Texte recherché
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: ""
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageV2TagV2"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/PageV2TagV2"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/PageV2TagV2"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Tags
+  /v2/evaluations/{id}:
+    get:
+      tags:
+      - Evaluations
+      summary: Consulter une évaluation
+      operationId: getEvaluation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/evaluation"
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Evaluations
+    delete:
+      tags:
+      - Evaluations
+      summary: Supprimer une évaluation
+      operationId: deleteEvaluation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: Accept-Language
+        in: header
+        description: Langue des messages et format des dates
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "fr;q=0.9, en;q=0.5"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Paramètre ou corps invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_400"
+      x-swagger-router-controller: Evaluations
+components:
+  schemas:
+    Location:
+      type: object
+      properties:
+        street:
+          maxLength: 100
+          minLength: 5
+          type: string
+        city:
+          maxLength: 30
+          minLength: 2
+          type: string
+        state:
+          maxLength: 30
+          minLength: 2
+          type: string
+        country:
+          maxLength: 30
+          minLength: 2
+          type: string
+        timezone:
+          pattern: "^[+-]\\d{1,2}:\\d{2}$"
+          type: string
+      example:
+        country: country
+        city: city
+        street: street
+        timezone: timezone
+        state: state
+    UserCreateRequest:
+      required:
+      - email
+      - firstName
+      - lastName
+      type: object
+      properties:
+        title:
+          pattern: ^(mr|miss|dr|)$
+          type: string
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        email:
+          minLength: 1
+          type: string
+          format: email
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        dateOfBirthValid:
+          type: boolean
+    Link:
+      type: object
+      properties:
+        href:
+          type: string
+        method:
+          type: string
+        title:
+          type: string
+      example:
+        method: method
+        href: href
+        title: title
+    user:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        organization:
+          type: string
+        picture:
+          type: string
+        email:
+          type: string
+          description: "Données personnelles : absentes des listes"
+        phone:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        location:
+          $ref: "#/components/schemas/Location"
+        registerDate:
+          type: string
+          format: date-time
+        registerDateText:
+          type: string
+          description: Date au format de la langue choisie
+          example: 26/12/2026 14:30
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        lastName: lastName
+        _links:
+          key:
+            method: method
+            href: href
+            title: title
+        registerDateText: 26/12/2026 14:30
+        dateOfBirth: 2000-01-23
+        title: title
+        picture: picture
+        firstName: firstName
+        phone: phone
+        organization: organization
+        location:
+          country: country
+          city: city
+          street: street
+          timezone: timezone
+          state: state
+        id: id
+        email: email
+        registerDate: 2000-01-23T04:56:07.000+00:00
+    ModelCreateRequest:
+      required:
+      - framework
+      - name
+      - owner
+      - version
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          minLength: 1
+          pattern: ^(pytorch|tensorflow|sklearn|xgboost|other)$
+          type: string
+        version:
+          minLength: 1
+          pattern: ^\d+\.\d+\.\d+$
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        owner:
+          minLength: 1
+          type: string
+    UserPreview:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        picture:
+          type: string
+      example:
+        firstName: firstName
+        lastName: lastName
+        id: id
+        title: title
+        picture: picture
+    model:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        framework:
+          type: string
+        version:
+          type: string
+        artifactUrl:
+          type: string
+        downloads:
+          type: integer
+          format: int32
+        tags:
+          type: array
+          items:
+            type: string
+        publishDate:
+          type: string
+          format: date-time
+        publishDateText:
+          type: string
+          description: Date au format de la langue choisie
+          example: 26/12/2026 14:30
+        owner:
+          $ref: "#/components/schemas/UserPreview"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        owner:
+          firstName: firstName
+          lastName: lastName
+          id: id
+          title: title
+          picture: picture
+        framework: framework
+        downloads: 0
+        _links:
+          key:
+            method: method
+            href: href
+            title: title
+        name: name
+        publishDate: 2000-01-23T04:56:07.000+00:00
+        description: description
+        artifactUrl: artifactUrl
+        publishDateText: 26/12/2026 14:30
+        id: id
+        version: version
+        tags:
+        - tags
+        - tags
+    EvaluationCreateRequest:
+      required:
+      - author
+      - metric
+      - model
+      - value
+      type: object
+      properties:
+        metric:
+          minLength: 1
+          pattern: ^(accuracy|f1|auc|rmse|mae)$
+          type: string
+        value:
+          type: number
+          format: double
+        datasetName:
+          maxLength: 100
+          minLength: 2
+          type: string
+        comment:
+          maxLength: 500
+          minLength: 2
+          type: string
+        author:
+          minLength: 1
+          type: string
+        model:
+          minLength: 1
+          type: string
+        valueValid:
+          type: boolean
+    evaluation:
+      type: object
+      properties:
+        id:
+          type: string
+        metric:
+          type: string
+        value:
+          type: number
+          format: double
+        datasetName:
+          type: string
+        comment:
+          type: string
+        author:
+          $ref: "#/components/schemas/UserPreview"
+        model:
+          type: string
+        publishDate:
+          type: string
+          format: date-time
+        publishDateText:
+          type: string
+          description: Date au format de la langue choisie
+          example: 26/12/2026 14:30
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        metric: metric
+        _links:
+          key:
+            method: method
+            href: href
+            title: title
+        author:
+          firstName: firstName
+          lastName: lastName
+          id: id
+          title: title
+          picture: picture
+        datasetName: datasetName
+        publishDate: 2000-01-23T04:56:07.000+00:00
+        publishDateText: 26/12/2026 14:30
+        comment: comment
+        model: model
+        id: id
+        value: 0.80082819046101150206595775671303272247314453125
+    UserUpdateRequest:
+      type: object
+      properties:
+        title:
+          pattern: ^(mr|miss|dr|)$
+          type: string
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        email:
+          type: string
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        dateOfBirthValid:
+          type: boolean
+    ModelUpdateRequest:
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          pattern: ^(pytorch|tensorflow|sklearn|xgboost|other)$
+          type: string
+        version:
+          pattern: ^\d+\.\d+\.\d+$
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+        downloads:
+          minimum: 0
+          type: integer
+          format: int32
+        tags:
+          type: array
+          items:
+            type: string
+        owner:
+          type: string
+    home:
+      type: object
+      properties:
+        message:
+          type: string
+        language:
+          type: string
+        date:
+          type: string
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        date: date
+        _links:
+          key:
+            method: method
+            href: href
+            title: title
+        language: language
+        message: message
+    PageV2UserV2:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/user"
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        total: 0
+        data:
+        - lastName: lastName
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          registerDateText: 26/12/2026 14:30
+          dateOfBirth: 2000-01-23
+          title: title
+          picture: picture
+          firstName: firstName
+          phone: phone
+          organization: organization
+          location:
+            country: country
+            city: city
+            street: street
+            timezone: timezone
+            state: state
+          id: id
+          email: email
+          registerDate: 2000-01-23T04:56:07.000+00:00
+        - lastName: lastName
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          registerDateText: 26/12/2026 14:30
+          dateOfBirth: 2000-01-23
+          title: title
+          picture: picture
+          firstName: firstName
+          phone: phone
+          organization: organization
+          location:
+            country: country
+            city: city
+            street: street
+            timezone: timezone
+            state: state
+          id: id
+          email: email
+          registerDate: 2000-01-23T04:56:07.000+00:00
+        offset: 6
+        _links:
+          key: null
+        limit: 1
+    PageV2TagV2:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/tag"
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        total: 0
+        data:
+        - _links:
+            key:
+              method: method
+              href: href
+              title: title
+          name: name
+        - _links:
+            key:
+              method: method
+              href: href
+              title: title
+          name: name
+        offset: 6
+        _links:
+          key: null
+        limit: 1
+    tag:
+      type: object
+      properties:
+        name:
+          type: string
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        _links:
+          key:
+            method: method
+            href: href
+            title: title
+        name: name
+    PageV2ModelV2:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/model"
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        total: 6
+        data:
+        - owner:
+            firstName: firstName
+            lastName: lastName
+            id: id
+            title: title
+            picture: picture
+          framework: framework
+          downloads: 0
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          name: name
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          description: description
+          artifactUrl: artifactUrl
+          publishDateText: 26/12/2026 14:30
+          id: id
+          version: version
+          tags:
+          - tags
+          - tags
+        - owner:
+            firstName: firstName
+            lastName: lastName
+            id: id
+            title: title
+            picture: picture
+          framework: framework
+          downloads: 0
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          name: name
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          description: description
+          artifactUrl: artifactUrl
+          publishDateText: 26/12/2026 14:30
+          id: id
+          version: version
+          tags:
+          - tags
+          - tags
+        offset: 1
+        _links:
+          key: null
+        limit: 5
+    PageV2EvaluationV2:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/evaluation"
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+      example:
+        total: 6
+        data:
+        - metric: metric
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          author:
+            firstName: firstName
+            lastName: lastName
+            id: id
+            title: title
+            picture: picture
+          datasetName: datasetName
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          publishDateText: 26/12/2026 14:30
+          comment: comment
+          model: model
+          id: id
+          value: 0.80082819046101150206595775671303272247314453125
+        - metric: metric
+          _links:
+            key:
+              method: method
+              href: href
+              title: title
+          author:
+            firstName: firstName
+            lastName: lastName
+            id: id
+            title: title
+            picture: picture
+          datasetName: datasetName
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          publishDateText: 26/12/2026 14:30
+          comment: comment
+          model: model
+          id: id
+          value: 0.80082819046101150206595775671303272247314453125
+        offset: 1
+        _links:
+          key: null
+        limit: 5
+    inline_response_400:
+      type: object
+      properties:
+        error:
+          type: string
+          example: PARAMS_NOT_VALID
+        message:
+          type: string
+          example: Un paramètre de la requête est invalide
