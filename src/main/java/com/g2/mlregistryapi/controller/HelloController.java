@@ -10,7 +10,7 @@ public class HelloController {
 
     @GetMapping("/")
     public Map<String, String> accueil() {
-        return Map.of("message", "Bienvenue sur mon API de registre de modèles ML");
+        return Map.of("message", "Bienvenue sur mon API de registre de modèles ML, déployée automatiquement par CI/CD");
     }
 
     @GetMapping("/hello/{nom}")
